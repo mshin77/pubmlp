@@ -462,18 +462,30 @@ step on record. Each entry below names what a class or function is for and how t
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">calculate_evaluation_metrics(...)</span></code></dt><dd><p>Screening performance.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">threshold_at_recall(true_labels,</span> <span class="pre">probabilities,</span> <span class="pre">target_recall=0.95)</span></code></dt><dd><p>The highest threshold at which the lower bound of the 95% Wilson score (efficient-score) confidence
+interval of sensitivity, without continuity correction, on a validation set exceeds the target recall
+(Bannach-Brown et al., 2019), with sensitivity, specificity, precision, the share of records screened,
+and WSS at that threshold.
+When no threshold reaches it, these figures are None and only the best <code class="docutils literal notranslate"><span class="pre">sensitivity_lower</span></code> is given:
+with fewer than 73 relevant records even full sensitivity cannot reach 95%.</p>
+</dd>
 </dl>
 </section>
 <section id="screening">
 <h2>Screening<a class="headerlink" href="#screening" title="Link to this heading"></a></h2>
 <dl class="simple myst">
-<dt><code class="docutils literal notranslate"><span class="pre">regex_screen(...)</span></code></dt><dd><p>Records matched to inclusion criteria by search patterns.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">regex_screen(...)</span></code></dt><dd><p>Records matched to inclusion criteria by search patterns, from a CSV or Excel file or a DataFrame; a DataFrame is saved only when <code class="docutils literal notranslate"><span class="pre">output_file</span></code> is given.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">generate_descriptions(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">confirm_descriptions(...)</span></code></dt><dd><p>Criterion descriptions drafted for the reviewer to confirm.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">score_full_text(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">compare_screening_configs(...)</span></code></dt><dd><p>Full-text scores and a comparison of screening setups.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">llm_screen(...)</span></code></dt><dd><p>A language model as an additional screener.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">llm_screen(...)</span></code></dt><dd><p>A language model as an additional screener. Each decision comes with a <code class="docutils literal notranslate"><span class="pre">quote</span></code> from the record and
+<code class="docutils literal notranslate"><span class="pre">quote_found</span></code>, 1 when the quote is in the record text, since language models can make up quotes
+(Vikan et al., 2025). <code class="docutils literal notranslate"><span class="pre">runs=3</span></code> sends each record three times: decisions come from the first run,
+<code class="docutils literal notranslate"><span class="pre">{criterion}_llm_consistent</span></code> marks records whose runs agree, and the provenance gives agreement and
+Fleiss’ kappa across runs (with the screening extra), because output can differ between runs
+(Zhang, 2024, on LLM ratings); Liu &amp; Sun (2023) checked that results repeat on a sample.</p>
 </dd>
 </dl>
 </section>
@@ -483,6 +495,9 @@ step on record. Each entry below names what a class or function is for and how t
 <dt><code class="docutils literal notranslate"><span class="pre">select_query_batch(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">create_review_batch(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">merge_human_labels(...)</span></code></dt><dd><p>The next records for reviewers, and their decisions merged back.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">should_stop(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">generate_stopping_report(...)</span></code></dt><dd><p>When screening can stop, and a report of the decision.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">transition_phase(state,</span> <span class="pre">config,</span> <span class="pre">total_records)</span></code></dt><dd><p>Moves to the next SAFE phase. It checks progress only for <code class="docutils literal notranslate"><span class="pre">random</span></code> to <code class="docutils literal notranslate"><span class="pre">active</span></code>; from <code class="docutils literal notranslate"><span class="pre">active</span></code> or
+<code class="docutils literal notranslate"><span class="pre">switch</span></code> it moves on at every call, so call it there only after <code class="docutils literal notranslate"><span class="pre">should_stop(...)</span></code> is true.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">list_benchmarks()</span></code>, <code class="docutils literal notranslate"><span class="pre">load_benchmark(name)</span></code>, <code class="docutils literal notranslate"><span class="pre">run_simulation(...)</span></code></dt><dd><p>Benchmark datasets and simulated screening runs.</p>
 </dd>
@@ -502,7 +517,31 @@ step on record. Each entry below names what a class or function is for and how t
 <dl class="simple myst">
 <dt><code class="docutils literal notranslate"><span class="pre">ProvenanceTracker(stage,</span> <span class="pre">task)</span></code></dt><dd><p>A record of what a run did.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">AuditTrail(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">generate_coding_report(...)</span></code></dt><dd><p>Reviewer decisions and agreement.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">AuditTrail(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">generate_coding_report(...)</span></code></dt><dd><p>Reviewer decisions and agreement. <code class="docutils literal notranslate"><span class="pre">update_human_label(record_id,</span> <span class="pre">human_label,</span> <span class="pre">reviewer_id,</span> <span class="pre">exclusion_reason=...,</span> <span class="pre">phase=...)</span></code> records a decision, with an exclusion reason for an excluded record and the phase it belongs
+to; <code class="docutils literal notranslate"><span class="pre">clear_human_label(record_id,</span> <span class="pre">reviewer_id,</span> <span class="pre">phase=...)</span></code> withdraws it. When two screeners disagree,
+record the third reviewer’s or consensus meeting’s decision with <code class="docutils literal notranslate"><span class="pre">rater_type='consensus'</span></code> under its own
+<code class="docutils literal notranslate"><span class="pre">reviewer_id</span></code>: it settles the record, which stays a conflict until then (Bannach-Brown et al., 2019).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">reviewer_agreement(trail)</span></code></dt><dd><p>Percent agreement and Cohen’s kappa for each pair of human screeners (the first two on each record),
+by phase, before any consensus decision. When pairs rotate, report the kappa of each pair or their
+range, as Kebede et al. (2022) did.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">screening_counts(trail)</span></code>, <code class="docutils literal notranslate"><span class="pre">record_decisions(trail)</span></code></dt><dd><p>Included, excluded, conflicting, and undecided records for each <code class="docutils literal notranslate"><span class="pre">phase</span></code> in the trail.
+<code class="docutils literal notranslate"><span class="pre">phase</span></code> is the SAFE phase in which a record was picked and screened (<code class="docutils literal notranslate"><span class="pre">random</span></code>, <code class="docutils literal notranslate"><span class="pre">active</span></code>, <code class="docutils literal notranslate"><span class="pre">switch</span></code>,
+<code class="docutils literal notranslate"><span class="pre">quality_check</span></code>; Boetje &amp; van de Schoot, 2024), not a time period as in a single-case design.
+All four phases are title/abstract screening. A record rechecked in <code class="docutils literal notranslate"><span class="pre">quality_check</span></code> is counted in both
+its earlier phase and <code class="docutils literal notranslate"><span class="pre">quality_check</span></code>. Label a recheck with <code class="docutils literal notranslate"><span class="pre">phase='quality_check'</span></code> in
+<code class="docutils literal notranslate"><span class="pre">update_human_label</span></code>; without a phase, the label updates the reviewer’s earlier entry instead.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">screening_totals(trail)</span></code></dt><dd><p>The PRISMA title/abstract counts: each record counted once, with its decision in the last phase that
+has one, so a <code class="docutils literal notranslate"><span class="pre">quality_check</span></code> decision replaces the earlier one and a pending recheck does not.
+Use a trail that holds only title/abstract phases: a full-text phase in the same trail would replace
+the title/abstract decisions.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">final_decisions(trail)</span></code></dt><dd><p>One row per record: its decision and exclusion reason in the last phase that has a decision.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">exclusion_reason_counts(trail)</span></code></dt><dd><p>Exclusion reasons for the PRISMA box, one per excluded record from its final decision, shown by the
+phase that made it, so the records add up to <code class="docutils literal notranslate"><span class="pre">excluded</span></code> in <code class="docutils literal notranslate"><span class="pre">screening_totals</span></code>.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">check_llm_use(...)</span></code></dt><dd><p>Whether a paper may be sent to a language model.</p>
 </dd>

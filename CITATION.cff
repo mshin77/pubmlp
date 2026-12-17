@@ -7,8 +7,8 @@ authors:
     given-names: Mikyung
     email: shin.mikyung@gmail.com
     orcid: "https://orcid.org/0000-0001-7907-9193"
-version: "0.6.3"
-date-released: "2026-10-31"
+version: "0.6.4"
+date-released: "2026-12-17"
 abstract: "Fuses transformer embeddings with tabular features through a multilayer perceptron (MLP) for human-in-the-loop screening workflows."
 license: MIT
 url: "https://github.com/mshin77/pubmlp"

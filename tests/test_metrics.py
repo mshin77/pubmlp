@@ -6,7 +6,7 @@ import numpy as np
 from pubmlp.metrics import (
     calculate_evaluation_metrics, _is_multi_label,
     calculate_wss_at_recall, calculate_ndcg,
-    calculate_ece, calculate_brier,
+    calculate_ece, calculate_brier, threshold_at_recall,
 )
 
 
@@ -173,3 +173,22 @@ class TestBrier:
         true = [[0, 1], [1, 0]]
         probs = [[0.0, 1.0], [0.5, 0.5]]
         assert calculate_brier(true, probs) == pytest.approx(0.125)
+
+
+class TestThresholdAtRecall:
+    def test_threshold_where_lower_bound_exceeds_target(self):
+        labels = np.r_[np.ones(200), np.zeros(800)]
+        scores = np.r_[np.full(190, 0.9), np.full(10, 0.2), np.full(100, 0.5), np.full(700, 0.1)]
+        result = threshold_at_recall(labels, scores)
+        assert result['threshold'] == 0.2
+        assert result['sensitivity'] == 1.0 and result['sensitivity_lower'] > 0.95
+        assert result['screened_pct'] == pytest.approx(0.3)
+        assert result['wss'] == pytest.approx(0.65)
+        assert result['specificity'] == pytest.approx(700 / 800)
+
+    def test_too_few_relevant_records_give_no_threshold(self):
+        labels = np.r_[np.ones(40), np.zeros(160)]
+        scores = np.r_[np.full(40, 0.9), np.full(160, 0.1)]
+        result = threshold_at_recall(labels, scores)
+        assert result['threshold'] is None and result['sensitivity_lower'] < 0.95
+        assert result['wss'] is None and result['sensitivity'] is None

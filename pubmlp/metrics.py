@@ -173,6 +173,34 @@ def calculate_wss_at_recall(true_labels, probabilities, target_recall=0.95):
     return {k: float(np.nanmean([r[k] for r in results])) for k in results[0]}
 
 
+def threshold_at_recall(true_labels, probabilities, target_recall=0.95, confidence=0.95):
+    from scipy.stats import binomtest
+
+    true_array = np.asarray(true_labels).astype(int)
+    probability_array = np.asarray(probabilities, dtype=float)
+    positives = np.sort(probability_array[true_array == 1])
+    negatives = np.sort(probability_array[true_array == 0])
+    thresholds = np.unique(probability_array)[::-1]
+    true_positives = len(positives) - np.searchsorted(positives, thresholds)
+    false_positives = len(negatives) - np.searchsorted(negatives, thresholds)
+    lower = np.array([binomtest(int(k), len(positives)).proportion_ci(confidence, 'wilson').low
+                      for k in true_positives])
+    reached = lower > target_recall
+    chosen = int(np.argmax(reached)) if reached.any() else len(thresholds) - 1
+    included = true_positives[chosen] + false_positives[chosen]
+    screened_pct = included / len(true_array)
+    operating_point = {
+        'threshold': float(thresholds[chosen]),
+        'sensitivity': float(true_positives[chosen] / len(positives)),
+        'specificity': float(1 - false_positives[chosen] / len(negatives)),
+        'precision': float(true_positives[chosen] / included),
+        'screened_pct': float(screened_pct),
+        'wss': float((1 - screened_pct) - (1 - target_recall)),
+    }
+    operating_point = operating_point if reached.any() else dict.fromkeys(operating_point)
+    return {**operating_point, 'sensitivity_lower': float(lower[chosen]), 'n_relevant': len(positives)}
+
+
 def calculate_ndcg(true_labels, probabilities):
     """Normalized discounted cumulative gain.
 

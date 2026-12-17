@@ -14,6 +14,7 @@ from pubmlp.screening import (
     generate_descriptions,
     confirm_descriptions,
     _extract_terms,
+    regex_screen,
 )
 
 
@@ -388,3 +389,24 @@ class TestHighlightEvidence:
         path = self.workbook(tmp_path)
         marked = highlight_evidence(path, self.patterns(), fields=['title', 'nothing_here'])
         assert marked == 2
+
+
+class TestRegexScreenInput:
+    patterns = {'math': {'pattern': r'\bfraction', 'description': 'fractions'}}
+    records = pd.DataFrame({'title': ['Fraction tutoring', 'Reading fluency'],
+                            'abstract': ['Students learned fractions.', 'Oral reading.']})
+
+    def test_dataframe_input_writes_no_file(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        with patch('pubmlp.screening.SentenceTransformer', side_effect=OSError):
+            screened = regex_screen(self.records, self.patterns, fields=['title', 'abstract'])
+        assert screened['math'].tolist() == [1, 0]
+        assert 'math' not in self.records.columns
+        assert list(tmp_path.iterdir()) == []
+
+    def test_dataframe_input_saves_when_given_a_path(self, tmp_path):
+        pytest.importorskip('openpyxl')
+        with patch('pubmlp.screening.SentenceTransformer', side_effect=OSError):
+            regex_screen(self.records, self.patterns, output_file=tmp_path / 'screened.xlsx',
+                         fields=['title', 'abstract'])
+        assert pd.read_excel(tmp_path / 'screened.xlsx')['math'].tolist() == [1, 0]

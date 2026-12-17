@@ -37,7 +37,7 @@ class TestParse:
     def test_plain_json(self):
         reply = '{"decisions": {"dyslexia": {"label": 1, "confidence": 0.8, "rationale": "x"}}}'
         parsed = parse_response(reply, ['dyslexia'])
-        assert parsed['dyslexia'] == {'label': 1, 'confidence': 0.8, 'rationale': 'x'}
+        assert parsed['dyslexia'] == {'label': 1, 'confidence': 0.8, 'rationale': 'x', 'quote': ''}
 
     def test_fenced_json(self):
         reply = '```json\n{"decisions": {"dyslexia": {"label": 0}}}\n```'
@@ -98,3 +98,26 @@ class TestScreen:
         assert provenance['audit_entries'] == 2
         reviewers = {e.reviewer_id for e in trail.entries if e.human_label is not None}
         assert reviewers == {'coder_1', 'llm_screener'}
+
+
+def test_quotes_are_checked_against_the_record():
+    reply = ('{"decisions": {"dyslexia": {"label": 1, "quote": "dyslexia  at University"}, '
+             '"higher_education": {"label": 1, "quote": "postgraduate cohort"}}}')
+    out, _ = llm_screen(frame(), PATTERNS, responder(reply))
+    assert out['dyslexia_llm_quote_found'].tolist() == [1, 0]
+    assert out['higher_education_llm_quote_found'].tolist() == [0, 0]
+
+
+def test_repeated_runs_report_agreement():
+    replies = iter([f'{{"decisions": {{"dyslexia": {{"label": {label}}}, "higher_education": {{"label": 1}}}}}}'
+                    for label in [1, 1, 0, 0, 0, 0]])
+    out, provenance = llm_screen(frame(), PATTERNS, lambda prompt: next(replies), runs=3)
+    assert out['dyslexia_llm'].tolist() == [1, 0]
+    assert out['dyslexia_llm_consistent'].tolist() == [0, 1]
+    assert out['higher_education_llm_consistent'].tolist() == [1, 1]
+    assert provenance['runs'] == 3
+    assert provenance['run_agreement']['dyslexia']['agreement'] == 50.0
+    failed, provenance = llm_screen(frame(), PATTERNS, responder('{}'), runs=2)
+    assert provenance['run_agreement']['dyslexia'] == {'records': 0, 'agreement': None, 'fleiss_kappa': None}
+    single, provenance = llm_screen(frame(), PATTERNS, responder('{}'))
+    assert 'dyslexia_llm_consistent' not in single and provenance['run_agreement'] is None

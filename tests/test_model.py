@@ -9,6 +9,7 @@ from conftest import needs_weights
 from pubmlp.model import PubMLP
 
 
+@needs_weights('bert-base-uncased')
 class TestPubMLPForward:
     def test_forward_text_only(self):
         model = PubMLP(
@@ -81,6 +82,7 @@ class TestPubMLPForward:
         assert model.cat_embeddings[1].embedding_dim == 50
 
 
+@needs_weights('bert-base-uncased')
 class TestMultipleColumnsForward:
     """Test model forward with multiple categorical embeddings + multiple numeric columns."""
 
@@ -134,6 +136,7 @@ class TestMultipleColumnsForward:
         assert model.cat_embeddings[3].num_embeddings == 4
 
 
+@needs_weights('bert-base-uncased')
 class TestPoolingDetection:
     def test_bert_uses_pooler(self):
         model = PubMLP(embedding_model='bert', model_name='bert-base-uncased', pooling_strategy='auto')

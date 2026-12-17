@@ -2,6 +2,7 @@
 
 import pytest
 import torch
+from conftest import needs_weights
 from torch.utils.data import DataLoader
 
 from pubmlp.embed import compute_cls_embeddings
@@ -23,6 +24,7 @@ def _make_bert_model(**kwargs):
     return m
 
 
+@needs_weights('bert-base-uncased')
 class TestComputeClsEmbeddings:
     def test_shape_and_cpu(self):
         model = _make_bert_model()
@@ -53,6 +55,7 @@ class TestComputeClsEmbeddings:
         assert model.training is True
 
 
+@needs_weights('bert-base-uncased')
 class TestForwardFromEmbedding:
     def test_matches_full_forward_bert(self):
         model = _make_bert_model(
@@ -93,6 +96,7 @@ class TestForwardFromEmbedding:
         assert logits_cached.shape == (2, 3)
 
 
+@needs_weights('bert-base-uncased')
 class TestCachedTrainingRoundtrip:
     def test_one_epoch_cached_path(self):
         model = _make_bert_model(

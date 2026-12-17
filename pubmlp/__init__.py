@@ -5,7 +5,7 @@ Fuses transformer embeddings with tabular features through a multilayer
 perceptron (MLP) for human-in-the-loop screening workflows.
 """
 
-__version__ = "0.6.3"
+__version__ = "0.6.4"
 __author__ = "Mikyung Shin"
 __license__ = "MIT"
 
@@ -33,6 +33,7 @@ from .predict import (
 from .metrics import (
     calculate_evaluation_metrics,
     calculate_wss_at_recall,
+    threshold_at_recall,
     calculate_ndcg,
     calculate_ece,
     calculate_brier,
@@ -68,6 +69,12 @@ from .audit import (
     interpret_kappa,
     summarize_human_decisions,
     generate_coding_report,
+    record_decisions,
+    reviewer_agreement,
+    screening_counts,
+    final_decisions,
+    screening_totals,
+    exclusion_reason_counts,
 )
 from .active_learning import (
     ALState,
@@ -141,7 +148,7 @@ __all__ = [
     'PubMLP',
     'train_evaluate_model', 'calculate_loss', 'calculate_accuracy', 'calculate_pos_weight',
     'predict_model', 'get_predictions_and_labels', 'flag_uncertain',
-    'calculate_evaluation_metrics', 'calculate_wss_at_recall', 'calculate_ndcg',
+    'calculate_evaluation_metrics', 'calculate_wss_at_recall', 'threshold_at_recall', 'calculate_ndcg',
     'calculate_ece', 'calculate_brier',
     'preprocess_dataset', 'create_dataloader', 'split_data', 'CustomDataset', 'CachedEmbeddingDataset', 'collate_fn', 'FittedTransforms',
     'plot_results', 'plot_al_progress',
@@ -150,6 +157,8 @@ __all__ = [
     'cross_validate',
     'TemperatureScaling', 'collect_logits', 'calibrate_model',
     'AuditTrail', 'AuditEntry', 'interpret_kappa', 'summarize_human_decisions', 'generate_coding_report',
+    'record_decisions', 'reviewer_agreement', 'screening_counts', 'final_decisions',
+    'screening_totals', 'exclusion_reason_counts',
     'ALState', 'select_query_batch', 'create_review_batch', 'compare_reviewers', 'merge_human_labels',
     'simulate_al', 'rank_by_hybrid_max_uncertainty', 'rank_by_hybrid_max_random', 'stratified_split',
     'StoppingState', 'should_stop', 'expected_relevant',

@@ -17,9 +17,8 @@ logger = logging.getLogger(__name__)
 try:
     import nltk
     try:
-        nltk.data.find('tokenizers/punkt')
+        nltk.data.find('tokenizers/punkt_tab')
     except LookupError:
-        nltk.download('punkt', quiet=True)
         nltk.download('punkt_tab', quiet=True)
     from nltk.tokenize import sent_tokenize
 except ImportError:
@@ -128,9 +127,10 @@ def regex_screen(input_file: str, inclusion_patterns: Dict, output_file: str = N
     Screen dataset using regex patterns with optional semantic similarity.
 
     Args:
-        input_file: Path to CSV or Excel input.
+        input_file: Path to CSV or Excel input, or a DataFrame of records.
         inclusion_patterns: Dict of {criterion_name: {'pattern': regex, 'description': text}}.
-        output_file: Path to save results (defaults to screened.xlsx next to input).
+        output_file: Path to save results (defaults to screened.xlsx next to an input
+            file; a DataFrame input is saved only when a path is given).
         fields: Columns to search (defaults to ['abstract', 'keywords', 'title']).
         unit: Evidence extraction unit - 'sentence' or 'window'.
         window_size: Words before/after match if unit='window'.
@@ -144,8 +144,9 @@ def regex_screen(input_file: str, inclusion_patterns: Dict, output_file: str = N
 
     logger.info("Regex screening with semantic similarity")
 
-    df = load_data(input_file)
-    logger.info(f"Loaded {len(df)} records from {input_file}")
+    from_file = not isinstance(input_file, pd.DataFrame)
+    df = load_data(input_file) if from_file else input_file.copy()
+    logger.info(f"Loaded {len(df)} records")
 
     available_fields = [f for f in fields if f in df.columns]
     missing = [f for f in fields if f not in df.columns]
@@ -193,7 +194,7 @@ def regex_screen(input_file: str, inclusion_patterns: Dict, output_file: str = N
     logger.info(f"Papers meeting ALL criteria: {df['meets_all_criteria'].sum()}")
 
     # Save
-    if output_file is None:
+    if output_file is None and from_file:
         output_file = Path(input_file).parent / 'screened.xlsx'
 
     # Reorder: original columns, then screening columns
@@ -204,6 +205,8 @@ def regex_screen(input_file: str, inclusion_patterns: Dict, output_file: str = N
     criterion_cols = [c for c in criterion_cols if c in df.columns]
     other_cols = [c for c in df.columns if c not in criterion_cols + ['meets_all_criteria']]
     df = df[other_cols + criterion_cols + ['meets_all_criteria']]
+    if output_file is None:
+        return df
 
     try:
         from openpyxl.utils import get_column_letter
@@ -211,7 +214,7 @@ def regex_screen(input_file: str, inclusion_patterns: Dict, output_file: str = N
             df.to_excel(writer, sheet_name='Screening Results', index=False)
             ws = writer.sheets['Screening Results']
             for col_index, col in enumerate(df.columns, 1):
-                max_len = max(df[col].astype(str).apply(len).max(), len(col))
+                max_len = max(df[col].fillna('').astype(str).str.len().max(), len(col))
                 ws.column_dimensions[get_column_letter(col_index)].width = min(max_len + 2, 100)
         logger.info(f"Saved: {output_file}")
     except ImportError:

@@ -1,3 +1,8 @@
+# pubmlp 0.6.4
+
+- Reports agreement between screeners, settles conflicts by consensus, and counts exclusion reasons.
+- Finds the cutoff that reaches a target recall and checks language model quotes across repeated runs.
+
 # pubmlp 0.6.3
 
 - Cites the page and section each extracted answer comes from.

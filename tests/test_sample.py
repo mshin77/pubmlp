@@ -3,7 +3,12 @@
 import pytest
 import pandas as pd
 
-from pubmlp.sample import create_stratified_sample, count_pattern_matches, highlight_pattern_matches
+from pubmlp.sample import (
+    _has_iterstrat,
+    count_pattern_matches,
+    create_stratified_sample,
+    highlight_pattern_matches,
+)
 
 
 class TestCountPatternMatches:
@@ -45,6 +50,7 @@ class TestHighlightPatternMatches:
         assert '|' in result
 
 
+@pytest.mark.skipif(not _has_iterstrat, reason='needs the screening extra (iterative-stratification)')
 class TestCreateStratifiedSample:
     def test_returns_dataframe(self):
         df = pd.DataFrame({
